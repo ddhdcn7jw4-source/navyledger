@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NavyLedger">
+<meta name="theme-color" content="#0F1D3A">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>NavyLedger</title>
+<style>
+  :root{
+    --navy:#0F1D3A;
+    --navy-nav:#17274D;
+    --navy-nav2:#22366B;
+    --bg:#F3F5FA;
+    --card:#FFFFFF;
+    --accent:#3457D5;
+    --accent-dim:#DCE4FA;
+    --pos:#188A5B;
+    --neg:#D23B3B;
+    --amber:#C8860A;
+    --ink:#16213E;
+    --ink-soft:#5B6684;
+    --line:#E3E7F2;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:var(--sans);
+    background:var(--bg);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+    overscroll-behavior-y:none;
+  }
+  #app{
+    display:flex;
+    flex-direction:column;
+    height:100vh;
+    height:100dvh;
+  }
+  /* ---------- Header ---------- */
+  header.topbar{
+    background:var(--navy);
+    color:#fff;
+    padding:calc(env(safe-area-inset-top) + 14px) 16px 14px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex:0 0 auto;
+    position:relative;
+    z-index:5;
+    box-shadow:0 1px 0 rgba(255,255,255,0.06) inset, 0 2px 8px rgba(15,29,58,0.25);
+  }
+  header.topbar .brand{
+    display:flex;
+    align-items:baseline;
+    gap:8px;
+  }
+  header.topbar .brand .mark{
+    font-family:var(--mono);
+    font-weight:700;
+    letter-spacing:0.02em;
+    font-size:18px;
+  }
+  header.topbar .brand .mark .thin{ color:#9FB0E0; font-weight:400; }
+  header.topbar .brand .rule{
+    width:1px; height:16px; background:rgba(255,255,255,0.25);
+  }
+  header.topbar .brand .tag{
+    font-size:11px;
+    color:#B9C4E6;
+    text-transform:uppercase;
+    letter-spacing:0.12em;
+  }
+  header.topbar button.gear{
+    background:rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.16);
+    color:#fff;
+    width:38px;height:38px;
+    border-radius:10px;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+  }
+  header.topbar button.gear:active{ background:rgba(255,255,255,0.18); }
+
+  /* ---------- Main content ---------- */
+  main#content{
+    flex:1 1 auto;
+    overflow-y:auto;
+    padding:16px 16px calc(env(safe-area-inset-bottom) + 96px);
+    -webkit-overflow-scrolling:touch;
+  }
+  h1.pagetitle{
+    font-family:var(--mono);
+    font-size:13px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin:4px 2px 14px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  h1.pagetitle::after{
+    content:"";
+    flex:1;
+    height:1px;
+    background:repeating-linear-gradient(to right, var(--line) 0, var(--line) 4px, transparent 4px, transparent 8px);
+  }
+
+  .stat-row{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:10px;
+    margin-bottom:16px;
+  }
+  @media (min-width:640px){ .stat-row{ grid-template-columns:repeat(4,1fr); } }
+  .stat-card{
+    background:var(--card);
+    border-radius:14px;
+    padding:12px 14px;
+    border:1px solid var(--line);
+    box-shadow:0 1px 2px rgba(15,29,58,0.04);
+  }
+  .stat-card .label{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:var(--ink-soft);
+    margin-bottom:6px;
+  }
+  .stat-card .value{
+    font-family:var(--mono);
+    font-size:19px;
+    font-weight:600;
+    color:var(--navy);
+  }
+  .stat-card .value.pos{ color:var(--pos); }
+  .stat-card .value.neg{ color:var(--neg); }
+
+  .section-card{
+    background:var(--card);
+    border-radius:16px;
+    border:1px solid var(--line);
+    padding:14px;
+    margin-bottom:16px;
+  }
+  .section-card .card-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:10px;
+  }
+  .section-card .card-head h2{
+    font-size:14px;
+    margin:0;
+    color:var(--navy);
+    font-weight:700;
+  }
+
+  /* ledger rows */
+  .ledger-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding:10px 2px;
+    border-bottom:1px dashed var(--line);
+  }
+  .ledger-row:last-child{ border-bottom:none; }
+  .ledger-row .left{ min-width:0; flex:1; }
+  .ledger-row .title{ font-weight:600; font-size:14.5px; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ledger-row .sub{ font-size:12px; color:var(--ink-soft); margin-top:2px; }
+  .ledger-row .amt{ font-family:var(--mono); font-weight:600; font-size:14.5px; white-space:nowrap; }
+  .ledger-row .amt.pos{ color:var(--pos); }
+  .ledger-row .amt.neg{ color:var(--neg); }
+  .ledger-row .actions{ display:flex; gap:6px; margin-left:8px; }
+  .icon-btn{
+    border:none; background:var(--bg); color:var(--ink-soft);
+    width:30px;height:30px;border-radius:8px;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+    flex:0 0 auto;
+  }
+  .icon-btn:active{ background:var(--accent-dim); color:var(--accent); }
+
+  .pill{
+    display:inline-block;
+    font-size:11px;
+    font-weight:700;
+    padding:2px 8px;
+    border-radius:99px;
+    background:var(--accent-dim);
+    color:var(--accent);
+    margin-left:6px;
+    white-space:nowrap;
+  }
+  .pill.red{ background:#FBE4E4; color:var(--neg); }
+  .pill.amber{ background:#F7EAD1; color:var(--amber); }
+
+  .empty-state{
+    text-align:center;
+    padding:30px 10px;
+    color:var(--ink-soft);
+    font-size:13.5px;
+  }
+
+  .bar-row{ margin-bottom:10px; }
+  .bar-row .bar-label{
+    display:flex; justify-content:space-between;
+    font-size:12.5px; margin-bottom:4px; color:var(--ink);
+  }
+  .bar-row .bar-label span.amt{ font-family:var(--mono); color:var(--ink-soft); }
+  .bar-track{
+    height:9px; background:var(--bg); border-radius:99px; overflow:hidden; border:1px solid var(--line);
+  }
+  .bar-fill{
+    height:100%; border-radius:99px; background:var(--accent);
+    transition:width .3s ease;
+  }
+  .bar-fill.over{ background:var(--neg); }
+  .bar-fill.pos{ background:var(--pos); }
+  .bar-fill.neg{ background:var(--neg); }
+
+  button.btn{
+    font-family:var(--sans);
+    font-weight:600;
+    font-size:13.5px;
+    padding:9px 14px;
+    border-radius:10px;
+    border:none;
+    cursor:pointer;
+  }
+  button.btn.primary{ background:var(--accent); color:#fff; }
+  button.btn.primary:active{ background:#2946B5; }
+  button.btn.ghost{ background:var(--accent-dim); color:var(--accent); }
+  button.btn.subtle{ background:var(--bg); color:var(--ink-soft); border:1px solid var(--line); }
+  button.btn.block{ width:100%; }
+  button.btn.small{ padding:6px 10px; font-size:12px; }
+
+  /* ---------- Bottom nav ---------- */
+  nav.tabbar{
+    flex:0 0 auto;
+    display:flex;
+    overflow-x:auto;
+    background:var(--navy-nav);
+    border-top:1px solid rgba(255,255,255,0.06);
+    padding-bottom:env(safe-area-inset-bottom);
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+  }
+  nav.tabbar::-webkit-scrollbar{ display:none; }
+  nav.tabbar button.tab{
+    flex:1 0 auto;
+    min-width:78px;
+    background:none;
+    border:none;
+    color:#94A2C8;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:3px;
+    padding:9px 6px 8px;
+    cursor:pointer;
+    font-family:var(--sans);
+  }
+  nav.tabbar button.tab svg{ width:20px; height:20px; }
+  nav.tabbar button.tab span{ font-size:10px; font-weight:600; letter-spacing:0.01em; }
+  nav.tabbar button.tab.active{ color:#fff; background:var(--navy-nav2); }
+
+  /* ---------- Modal ---------- */
+  .modal-backdrop{
+    position:fixed; inset:0; background:rgba(15,20,40,0.45);
+    display:none; align-items:flex-end; justify-content:center;
+    z-index:50;
+  }
+  .modal-backdrop.open{ display:flex; }
+  .modal-sheet{
+    background:#fff;
+    width:100%;
+    max-width:520px;
+    border-radius:20px 20px 0 0;
+    max-height:88vh;
+    overflow-y:auto;
+    padding:16px 18px calc(env(safe-area-inset-bottom) + 20px);
+    animation:slideup .18s ease-out;
+  }
+  @media (min-width:640px){
+    .modal-backdrop{ align-items:center; }
+    .modal-sheet{ border-radius:16px; margin-bottom:0; }
+  }
+  @keyframes slideup{ from{ transform:translateY(24px); opacity:0;} to{ transform:translateY(0); opacity:1;} }
+  .modal-sheet h3{ margin:4px 0 14px; color:var(--navy); font-size:16px; }
+  .modal-sheet .grabber{ width:36px; height:4px; background:var(--line); border-radius:99px; margin:0 auto 12px; }
+  .field{ margin-bottom:12px; }
+  .field label{ display:block; font-size:12px; font-weight:600; color:var(--ink-soft); margin-bottom:5px; }
+  .field input, .field select, .field textarea{
+    width:100%;
+    font-family:var(--sans);
+    font-size:15px;
+    padding:9px 11px;
+    border-radius:10px;
+    border:1px solid var(--line);
+    background:var(--bg);
+    color:var(--ink);
+  }
+  .field textarea{ min-height:60px; resize:vertical; }
+  .field.checkbox{ display:flex; align-items:center; gap:8px; }
+  .field.checkbox input{ width:auto; }
+  .modal-actions{ display:flex; gap:10px; margin-top:16px; }
+  .modal-actions button{ flex:1; }
+
+  .toast{
+    position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom) + 88px);
+    transform:translateX(-50%);
+    background:var(--navy); color:#fff; padding:9px 16px; border-radius:99px;
+    font-size:13px; z-index:80; opacity:0; pointer-events:none; transition:opacity .2s;
+  }
+  .toast.show{ opacity:1; }
+
+  .fab{
+    position:fixed; right:18px; bottom:calc(env(safe-area-inset-bottom) + 90px);
+    width:52px; height:52px; border-radius:50%;
+    background:var(--accent); color:#fff; border:none;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 6px 18px rgba(52,87,213,0.4);
+    z-index:20; cursor:pointer;
+  }
+  .fab svg{ width:24px;height:24px; }
+
+  .subtabs{ display:flex; gap:8px; margin-bottom:14px; }
+  .subtabs button{
+    flex:1; padding:8px; border-radius:10px; border:1px solid var(--line);
+    background:#fff; color:var(--ink-soft); font-weight:600; font-size:13px; cursor:pointer;
+  }
+  .subtabs button.active{ background:var(--navy); color:#fff; border-color:var(--navy); }
+
+  select#currencySelect{ width:100%; }
+  .settings-row{ display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); gap:10px; }
+  .settings-row:last-child{ border-bottom:none; }
+  .small-note{ font-size:12px; color:var(--ink-soft); line-height:1.5; }
+
+  ::selection{ background:var(--accent-dim); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark">Navy<span class="thin">Ledger</span></span>
+      <div class="rule"></div>
+      <span class="tag" id="headerTag">Dashboard</span>
+    </div>
+    <button class="gear" data-action="open-settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 13a7.97 7.97 0 0 0 0-2l2-1.4-2-3.4-2.3.7a8.1 8.1 0 0 0-1.7-1L15 3h-4l-.4 2.5a8.1 8.1 0 0 0-1.7 1l-2.3-.7-2 3.4L6.6 11a7.97 7.97 0 0 0 0 2l-2 1.4 2 3.4 2.3-.7a8.1 8.1 0 0 0 1.7 1L11 21h4l.4-2.5a8.1 8.1 0 0 0 1.7-1l2.3.7 2-3.4-2-1.4Z"/></svg>
+    </button>
+  </header>
+
+  <main id="content"></main>
+
+  <button class="fab" id="fabBtn" style="display:none;">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+
+  <nav class="tabbar" id="tabbar"></nav>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal-sheet" id="modalSheet"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================================================
+   UTILITIES
+============================================================ */
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function escapeHtml(str){
+  if(str===undefined||str===null) return "";
+  return String(str).replace(/[&<>"']/g, function(c){
+    return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c];
+  });
+}
+function todayISO(){ var d=new Date(); return d.toISOString().slice(0,10); }
+function daysBetween(a,b){ return Math.round((b-a)/86400000); }
+
+var CURRENCIES = {
+  USD:{sym:"$", pos:"before"}, EUR:{sym:"\u20AC", pos:"before"}, GBP:{sym:"\u00A3", pos:"before"},
+  JPY:{sym:"\u00A5", pos:"before"}, CAD:{sym:"CA$", pos:"before"}, AUD:{sym:"AU$", pos:"before"},
+  INR:{sym:"\u20B9", pos:"before"}, MXN:{sym:"MX$", pos:"before"}, CHF:{sym:"CHF", pos:"before-space"},
+  PHP:{sym:"\u20B1", pos:"before"}, DOP:{sym:"RD$", pos:"before"}
+};
+
+function fmtMoney(n){
+  n = Number(n)||0;
+  var cur = CURRENCIES[state.settings.currency] || CURRENCIES.USD;
+  var neg = n<0;
+  var abs = Math.abs(n);
+  var numStr = abs.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  var out = cur.pos==="before-space" ? (cur.sym+" "+numStr) : (cur.sym+numStr);
+  return (neg?"-":"")+out;
+}
+function fmtDate(iso){
+  if(!iso) return "";
+  var parts = iso.split("-");
+  if(parts.length<3) return iso;
+  var d = new Date(Number(parts[0]),Number(parts[1])-1,Number(parts[2]));
+  return d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
+}
+function toast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast._h);
+  toast._h = setTimeout(function(){ t.classList.remove("show"); }, 1800);
+}
+
+/* ============================================================
+   STATE / STORAGE
+============================================================ */
+var LS_KEYS = {
+  income:"nl_income", spending:"nl_spending", budgets:"nl_budgets", goals:"nl_goals",
+  bills:"nl_bills", assets:"nl_assets", holdings:"nl_holdings", snapshots:"nl_snapshots",
+  settings:"nl_settings"
+};
+
+function loadArr(key){
+  try{ var v = localStorage.getItem(key); return v? JSON.parse(v) : []; }catch(e){ return []; }
+}
+function loadObj(key, fallback){
+  try{ var v = localStorage.getItem(key); return v? JSON.parse(v) : fallback; }catch(e){ return fallback; }
+}
+function persist(key, val){
+  try{ localStorage.setItem(key, JSON.stringify(val)); return true; }
+  catch(e){ toast("Save failed \u2014 storage may be full"); return false; }
+}
+
+var state = {
+  income: loadArr(LS_KEYS.income),
+  spending: loadArr(LS_KEYS.spending),
+  budgets: loadArr(LS_KEYS.budgets),
+  goals: loadArr(LS_KEYS.goals),
+  bills: loadArr(LS_KEYS.bills),
+  assets: loadArr(LS_KEYS.assets),
+  holdings: loadArr(LS_KEYS.holdings),
+  snapshots: loadArr(LS_KEYS.snapshots),
+  settings: loadObj(LS_KEYS.settings, {currency:"USD"}),
+  ui: { tab:"dashboard", plannerSub:"budgets", netSub:"assets", reportYear:new Date().getFullYear() }
+};
+
+function saveAll(){
+  persist(LS_KEYS.income, state.income);
+  persist(LS_KEYS.spending, state.spending);
+  persist(LS_KEYS.budgets, state.budgets);
+  persist(LS_KEYS.goals, state.goals);
+  persist(LS_KEYS.bills, state.bills);
+  persist(LS_KEYS.assets, state.assets);
+  persist(LS_KEYS.holdings, state.holdings);
+  persist(LS_KEYS.snapshots, state.snapshots);
+  persist(LS_KEYS.settings, state.settings);
+}
+function save(key){ persist(LS_KEYS[key], state[key]); }
+
+/* ============================================================
+   CONSTANTS
+============================================================ */
+var INCOME_CATEGORIES = ["Salary","Freelance","Business","Commission","Bonus","Investment","Gift","Rental","Other"];
+var FREQUENCIES = ["One-time","Weekly","Biweekly","Monthly","Quarterly","Annual"];
+var FREQ_MULT = {"One-time":0,"Weekly":52,"Biweekly":26,"Monthly":12,"Quarterly":4,"Annual":1};
+var SPEND_CATEGORIES = ["Housing","Utilities","Groceries","Dining","Transportation","Insurance","Healthcare","Debt Payment","Subscriptions","Entertainment","Shopping","Personal Care","Education","Travel","Savings/Investing","Other"];
+var COMMISSION_PRESETS = [1,2,3,5,7.5,10,12.5,15,20,25,30];
+var ASSET_CATS = ["Cash/Bank","Real Estate","Vehicle","Retirement Account","Other Asset"];
+var LIABILITY_CATS = ["Credit Card","Student Loan","Auto Loan","Mortgage","Personal Loan","Other Liability"];
+
+var TAX_DATA = {
+  2025:{
+    std:{single:15750, married_joint:31500, head_of_household:23625},
+    brackets:{
+      single:[[0.10,11925],[0.12,48475],[0.22,103350],[0.24,197300],[0.32,250525],[0.35,626350],[0.37,null]],
+      married_joint:[[0.10,23850],[0.12,96950],[0.22,206700],[0.24,394600],[0.32,501050],[0.35,751600],[0.37,null]],
+      head_of_household:[[0.10,17000],[0.12,64850],[0.22,103350],[0.24,197300],[0.32,250500],[0.35,626350],[0.37,null]]
+    },
+    wageBase:176100
+  },
+  2026:{
+    std:{single:16100, married_joint:32200, head_of_household:24150},
+    brackets:{
+      single:[[0.10,12400],[0.12,50400],[0.22,105700],[0.24,201775],[0.32,256225],[0.35,640600],[0.37,null]],
+      married_joint:[[0.10,24800],[0.12,100800],[0.22,211400],[0.24,403550],[0.32,512450],[0.35,768700],[0.37,null]],
+      head_of_household:[[0.10,17700],[0.12,67450],[0.22,105700],[0.24,201775],[0.32,256200],[0.35,640600],[0.37,null]]
+    },
+    wageBase:184500
+  }
+};
+var ADDL_MEDICARE_THRESHOLD = { single:200000, head_of_household:200000, married_joint:250000 };
+
+function computeTax(gross, pretax, itemized, status, year){
+  var yd = TAX_DATA[year];
+  var std = yd.std[status];
+  var deduction = Math.max(std, itemized||0);
+  var taxable = Math.max(0, gross - (pretax||0) - deduction);
+  var brackets = yd.brackets[status];
+  var tax = 0, lower = 0, marginal = brackets[0][0];
+  for(var i=0;i<brackets.length;i++){
+    var rate = brackets[i][0], ceiling = brackets[i][1];
+    if(ceiling===null){
+      tax += (taxable-lower)*rate;
+      marginal = rate;
+      break;
+    }
+    if(taxable > ceiling){
+      tax += (ceiling-lower)*rate;
+      lower = ceiling;
+    } else {
+      tax += (taxable-lower)*rate;
+      marginal = rate;
+      break;
+    }
+  }
+  var ficaBase = Math.max(0, gross - (pretax||0));
+  var ssWage = Math.min(ficaBase, yd.wageBase);
+  var socialSecurity = ssWage * 0.062;
+  var medicare = ficaBase * 0.0145;
+  var threshold = ADDL_MEDICARE_THRESHOLD[status];
+  var addlMedicare = ficaBase > threshold ? (ficaBase-threshold)*0.009 : 0;
+  var totalFica = socialSecurity + medicare + addlMedicare;
+  var totalTax = tax + totalFica;
+  var takeHomeAnnual = gross - (pretax||0) - totalTax;
+  var effective = gross>0 ? totalTax/gross : 0;
+  return {
+    gross:gross, deduction:deduction, taxable:taxable, federalTax:tax,
+    socialSecurity:socialSecurity, medicare:medicare, addlMedicare:addlMedicare,
+    totalFica:totalFica, totalTax:totalTax, takeHomeAnnual:takeHomeAnnual,
+    takeHomeMonthly:takeHomeAnnual/12, marginal:marginal, effective:effective
+  };
+}
+
+/* ============================================================
+   ICONS (inline SVG, stroke style)
+============================================================ */
+var ICONS = {
+  dashboard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>',
+  income:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M6 8l6-5 6 5"/></svg>',
+  spending:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21V3M6 16l6 5 6-5"/></svg>',
+  tax:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 12h5M8 15h8"/></svg>',
+  planner:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.8" fill="currentColor"/></svg>',
+  bills:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
+  networth:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17l5-6 4 3 5-7 4 4"/></svg>',
+  reports:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>'
+};
+
+var TABS = [
+  {id:"dashboard", label:"Home", icon:ICONS.dashboard},
+  {id:"income", label:"Income", icon:ICONS.income},
+  {id:"spending", label:"Spending", icon:ICONS.spending},
+  {id:"tax", label:"Tax", icon:ICONS.tax},
+  {id:"planner", label:"Planner", icon:ICONS.planner},
+  {id:"bills", label:"Bills", icon:ICONS.bills},
+  {id:"networth", label:"Net Worth", icon:ICONS.networth},
+  {id:"reports", label:"Reports", icon:ICONS.reports}
+];
+
+/* ============================================================
+   GENERIC MODAL SYSTEM
+============================================================ */
+var modalState = null; // {fields, values, onSave, title}
+
+function openModal(cfg){
+  modalState = cfg;
+  renderModal();
+  document.getElementById("modalBackdrop").classList.add("open");
+}
+function closeModal(){
+  document.getElementById("modalBackdrop").classList.remove("open");
+  modalState = null;
+}
+function fieldHtml(f, values){
+  var val = values[f.key];
+  var id = "f_"+f.key;
+  var html = "";
+  if(f.type==="text" || f.type==="number" || f.type==="date"){
+    html = '<input type="'+f.type+'" id="'+id+'" '+(f.step?'step="'+f.step+'"':'')+' value="'+escapeHtml(val===undefined?"":val)+'" placeholder="'+escapeHtml(f.placeholder||"")+'">';
+  } else if(f.type==="combo"){
+    var listId = id+"_list";
+    html = '<input type="number" step="any" id="'+id+'" list="'+listId+'" value="'+escapeHtml(val===undefined?"":val)+'" placeholder="'+escapeHtml(f.placeholder||"")+'">'
+      + '<datalist id="'+listId+'">'
+      + f.presets.map(function(p){ return '<option value="'+p+'">'; }).join("")
+      + '</datalist>';
+  } else if(f.type==="select"){
+    html = '<select id="'+id+'">'
+      + f.options.map(function(o){
+          var sel = (String(val)===String(o)) ? "selected" : "";
+          return '<option value="'+escapeHtml(o)+'" '+sel+'>'+escapeHtml(o)+'</option>';
+        }).join("")
+      + '</select>';
+  } else if(f.type==="checkbox"){
+    var checked = val ? "checked" : "";
+    return '<div class="field checkbox"><input type="checkbox" id="'+id+'" '+checked+'><label for="'+id+'" style="margin:0;">'+escapeHtml(f.label)+'</label></div>';
+  } else if(f.type==="textarea"){
+    html = '<textarea id="'+id+'" placeholder="'+escapeHtml(f.placeholder||"")+'">'+escapeHtml(val||"")+'</textarea>';
+  }
+  return '<div class="field"><label for="'+id+'">'+escapeHtml(f.label)+'</label>'+html+'</div>';
+}
+function renderModal(){
+  if(!modalState) return;
+  var m = modalState;
+  var html = '<div class="grabber"></div><h3>'+escapeHtml(m.title)+'</h3>';
+  m.fields.forEach(function(f){
+    if(f.showIf && !f.showIf(m.values)) return;
+    html += fieldHtml(f, m.values);
+  });
+  html += '<div class="modal-actions">'
+    + '<button class="btn subtle" data-action="modal-cancel">Cancel</button>'
+    + '<button class="btn primary" data-action="modal-save">Save</button>'
+    + '</div>';
+  document.getElementById("modalSheet").innerHTML = html;
+  // wire live-update for conditional fields (e.g. commission % showing based on category)
+  m.fields.forEach(function(f){
+    if(f.triggersRerender){
+      var el = document.getElementById("f_"+f.key);
+      if(el){ el.addEventListener("change", function(){
+        collectModalValues();
+        renderModal();
+      }); }
+    }
+  });
+}
+function collectModalValues(){
+  if(!modalState) return;
+  modalState.fields.forEach(function(f){
+    var el = document.getElementById("f_"+f.key);
+    if(!el) return;
+    if(f.type==="checkbox"){ modalState.values[f.key] = el.checked; }
+    else if(f.type==="number" || f.type==="combo"){ modalState.values[f.key] = el.value===""? "" : Number(el.value); }
+    else { modalState.values[f.key] = el.value; }
+  });
+}
+function saveModal(){
+  collectModalValues();
+  modalState.onSave(modalState.values);
+  closeModal();
+}
+
+/* ============================================================
+   ROUTER / RENDER
+============================================================ */
+var content = document.getElementById("content");
+var headerTag = document.getElementById("headerTag");
+var fabBtn = document.getElementById("fabBtn");
+
+function setTab(id){
+  state.ui.tab = id;
+  renderTabbar();
+  render();
+}
+function renderTabbar(){
+  var bar = document.getElementById("tabbar");
+  bar.innerHTML = TABS.map(function(t){
+    return '<button class="tab '+(state.ui.tab===t.id?"active":"")+'" data-action="set-tab" data-tab="'+t.id+'">'+t.icon+'<span>'+t.label+'</span></button>';
+  }).join("");
+}
+
+function render(){
+  var tab = state.ui.tab;
+  headerTag.textContent = TABS.find(function(t){return t.id===tab;}).label;
+  fabBtn.style.display = ["dashboard","tax"].indexOf(tab)===-1 ? "flex" : "none";
+  fabBtn.onclick = function(){ fabActionFor(tab); };
+  var renderers = {
+    dashboard: renderDashboard, income: renderIncome, spending: renderSpending,
+    tax: renderTax, planner: renderPlanner, bills: renderBills,
+    networth: renderNetWorth, reports: renderReports
+  };
+  content.innerHTML = "";
+  renderers[tab]();
+}
+
+function fabActionFor(tab){
+  if(tab==="income") openIncomeModal(null);
+  else if(tab==="spending") openSpendingModal(null);
+  else if(tab==="planner") openPlannerModal(null);
+  else if(tab==="bills") openBillModal(null);
+  else if(tab==="networth") openNetWorthModal(null);
+}
+
+/* ============================================================
+   DASHBOARD
+============================================================ */
+function monthKey(iso){ return iso ? iso.slice(0,7) : ""; }
+function thisMonthKey(){ return todayISO().slice(0,7); }
+
+function renderDashboard(){
+  var mk = thisMonthKey();
+  var monthIncome = state.income.filter(function(i){ return monthKey(i.date)===mk; }).reduce(function(s,i){return s+Number(i.amount||0);},0);
+  var monthSpend = state.spending.filter(function(s){ return monthKey(s.date)===mk; }).reduce(function(s,x){return s+Number(x.amount||0);},0);
+  var net = monthIncome - monthSpend;
+  var assetsTotal = state.assets.filter(function(a){return a.type==="asset";}).reduce(function(s,a){return s+Number(a.value||0);},0)
+    + state.holdings.reduce(function(s,h){return s+Number(h.shares||0)*Number(h.price||0);},0);
+  var liabTotal = state.assets.filter(function(a){return a.type==="liability";}).reduce(function(s,a){return s+Number(a.value||0);},0);
+  var netWorth = assetsTotal - liabTotal;
+
+  var html = '<h1 class="pagetitle">Overview</h1>';
+  html += '<div class="stat-row">'
+    + statCard("This Month Income", fmtMoney(monthIncome), "pos")
+    + statCard("This Month Spending", fmtMoney(monthSpend), "neg")
+    + statCard("Net (Month)", fmtMoney(net), net>=0?"pos":"neg")
+    + statCard("Net Worth", fmtMoney(netWorth), netWorth>=0?"pos":"neg")
+    + '</div>';
+
+  // Bills due in 7 days
+  var today = new Date(); today.setHours(0,0,0,0);
+  var dueSoon = state.bills.map(function(b){
+    var due = nextDueDate(b, today);
+    var days = daysBetween(today, due);
+    return {b:b, due:due, days:days};
+  }).filter(function(x){ return x.days>=0 && x.days<=7; }).sort(function(a,b){return a.days-b.days;});
+
+  html += '<div class="section-card"><div class="card-head"><h2>Bills Due Soon</h2></div>';
+  if(dueSoon.length===0){ html += '<div class="empty-state">Nothing due in the next 7 days.</div>'; }
+  else {
+    html += dueSoon.map(function(x){
+      var pillClass = x.days===0 ? "pill red" : "pill amber";
+      var label = x.days===0 ? "Due today" : (x.days===1 ? "1 day" : x.days+" days");
+      return '<div class="ledger-row"><div class="left"><div class="title">'+escapeHtml(x.b.name)+'<span class="'+pillClass+'">'+label+'</span></div>'
+        + '<div class="sub">'+escapeHtml(x.b.kind)+' \u2022 '+escapeHtml(x.b.frequency)+'</div></div>'
+        + '<div class="amt neg">'+fmtMoney(x.b.amount)+'</div></div>';
+    }).join("");
+  }
+  html += '</div>';
+
+  // Spending by category, top 6, this month
+  var byCat = {};
+  state.spending.filter(function(s){return monthKey(s.date)===mk;}).forEach(function(s){
+    byCat[s.category] = (byCat[s.category]||0) + Number(s.amount||0);
+  });
+  var catArr = Object.keys(byCat).map(function(k){return {cat:k, amt:byCat[k]};}).sort(function(a,b){return b.amt-a.amt;}).slice(0,6);
+  var maxAmt = catArr.length? catArr[0].amt : 0;
+  html += '<div class="section-card"><div class="card-head"><h2>Spending by Category (This Month)</h2></div>';
+  if(catArr.length===0){ html += '<div class="empty-state">No spending logged this month yet.</div>'; }
+  else {
+    html += catArr.map(function(c){
+      var pct = maxAmt? Math.max(4,(c.amt/maxAmt*100)) : 0;
+      return '<div class="bar-row"><div class="bar-label"><span>'+escapeHtml(c.cat)+'</span><span class="amt">'+fmtMoney(c.amt)+'</span></div>'
+        + '<div class="bar-track"><div class="bar-fill" style="width:'+pct+'%"></div></div></div>';
+    }).join("");
+  }
+  html += '</div>';
+
+  content.innerHTML = html;
+}
+function statCard(label, value, cls){
+  return '<div class="stat-card"><div class="label">'+escapeHtml(label)+'</div><div class="value '+(cls||"")+'">'+value+'</div></div>';
+}
+
+/* next due date for a bill relative to "today" (or after) */
+function nextDueDate(bill, today){
+  var day = Math.min(31, Math.max(1, Number(bill.dueDay)||1));
+  var candidates = [];
+  var y = today.getFullYear(), m = today.getMonth();
+  function makeDate(yy,mm,dd){
+    var d = new Date(yy,mm,1);
+    var lastDay = new Date(yy,mm+1,0).getDate();
+    d.setDate(Math.min(dd,lastDay));
+    return d;
+  }
+  if(bill.frequency==="Weekly"){
+    var d = new Date(today);
+    var target = day % 7; // reuse dueDay 1-7 as weekday-ish fallback
+    for(var i=0;i<8;i++){
+      var cand = new Date(today); cand.setDate(today.getDate()+i);
+      if(cand.getDay()===(target)) { return cand; }
+    }
+    return today;
+  }
+  if(bill.frequency==="Monthly"){
+    var cand1 = makeDate(y,m,day);
+    if(cand1 < today) cand1 = makeDate(y,m+1,day);
+    return cand1;
+  }
+  if(bill.frequency==="Quarterly"){
+    for(var q=0;q<4;q++){
+      var cand2 = makeDate(y,m+q,day);
+      if(cand2 >= today) return cand2;
+    }
+    return makeDate(y,m+3,day);
+  }
+  if(bill.frequency==="Annual"){
+    var cand3 = makeDate(y,m,day);
+    if(cand3 < today) cand3 = makeDate(y+1,m,day);
+    return cand3;
+  }
+  return makeDate(y,m,day);
+}
+
+/* ============================================================
+   INCOME
+============================================================ */
+function renderIncome(){
+  var totalLogged = state.income.reduce(function(s,i){return s+Number(i.amount||0);},0);
+  var thisYear = new Date().getFullYear();
+  var projected = state.income.reduce(function(s,i){
+    if(i.frequency==="One-time"){
+      return s + (new Date(i.date).getFullYear()===thisYear ? Number(i.amount||0) : 0);
+    }
+    return s + Number(i.amount||0) * (FREQ_MULT[i.frequency]||0);
+  },0);
+
+  var html = '<h1 class="pagetitle">Income</h1>';
+  html += '<div class="stat-row">'
+    + statCard("Total Logged", fmtMoney(totalLogged))
+    + statCard("Projected Annual", fmtMoney(projected))
+    + '</div>';
+  html += '<div class="section-card"><div class="card-head"><h2>Entries</h2></div>';
+  var sorted = state.income.slice().sort(function(a,b){ return (b.date||"").localeCompare(a.date||""); });
+  if(sorted.length===0){ html += '<div class="empty-state">No income logged yet. Tap + to add one.</div>'; }
+  else {
+    html += sorted.map(function(i){
+      var subParts = [i.category];
+      if(i.category==="Commission" && i.commission) subParts.push(i.commission+"% commission");
+      subParts.push(i.frequency);
+      return '<div class="ledger-row"><div class="left"><div class="title">'+escapeHtml(i.source||i.category)+'</div>'
+        + '<div class="sub">'+fmtDate(i.date)+' \u2022 '+escapeHtml(subParts.join(" \u2022 "))+(i.notes? ' \u2022 '+escapeHtml(i.notes):'')+'</div></div>'
+        + '<div class="amt pos">'+fmtMoney(i.amount)+'</div>'
+        + '<div class="actions">'
+        + iconBtnEdit("income", i.id)
+        + iconBtnDelete("income", i.id)
+        + '</div></div>';
+    }).join("");
+  }
+  html += '</div>';
+  content.innerHTML = html;
+}
+function iconBtnEdit(kind,id){
+  return '<button class="icon-btn" data-action="edit-'+kind+'" data-id="'+id+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>';
+}
+function iconBtnDelete(kind,id){
+  return '<button class="icon-btn" data-action="delete-'+kind+'" data-id="'+id+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/></svg></button>';
+}
+
+function incomeFields(){
+  return [
+    {key:"date", label:"Date", type:"date"},
+    {key:"source", label:"Source", type:"text", placeholder:"e.g. Acme Corp"},
+    {key:"category", label:"Category", type:"select", options:INCOME_CATEGORIES, triggersRerender:true},
+    {key:"commission", label:"Commission %", type:"combo", presets:COMMISSION_PRESETS, placeholder:"e.g. 7.5",
+      showIf:function(v){ return v.category==="Commission"; }},
+    {key:"amount", label:"Amount", type:"number", step:"0.01"},
+    {key:"frequency", label:"Frequency", type:"select", options:FREQUENCIES},
+    {key:"notes", label:"Notes", type:"textarea"}
+  ];
+}
+function openIncomeModal(id){
+  var existing = id ? state.income.find(function(i){return i.id===id;}) : null;
+  var values = existing ? Object.assign({}, existing) : {date:todayISO(), source:"", category:"Salary", commission:"", amount:"", frequency:"Monthly", notes:""};
+  openModal({
+    title: existing? "Edit Income" : "Add Income",
+    fields: incomeFields(),
+    values: values,
+    onSave: function(v){
+      if(!v.date || !v.amount){ toast("Date and amount are required"); return; }
+      if(existing){
+        Object.assign(existing, v);
+      } else {
+        v.id = uid();
+        state.income.push(v);
+      }
+      save("income");
+      render();
+      toast("Income saved");
+    }
+  });
+}
+function deleteIncome(id){
+  state.income = state.income.filter(function(i){return i.id!==id;});
+  save("income"); render(); toast("Deleted");
+}
+
+/* ============================================================
+   SPENDING
+============================================================ */
+function renderSpending(){
+  var totalLogged = state.spending.reduce(function(s,i){return s+Number(i.amount||0);},0);
+  var mk = thisMonthKey();
+  var monthTotal = state.spending.filter(function(s){return monthKey(s.date)===mk;}).reduce(function(s,i){return s+Number(i.amount||0);},0);
+
+  var html = '<h1 class="pagetitle">Spending</h1>';
+  html += '<div class="stat-row">'
+    + statCard("Total Logged", fmtMoney(totalLogged))
+    + statCard("This Month", fmtMoney(monthTotal))
+    + '</div>';
+  html += '<div class="section-card"><div class="card-head"><h2>Entries</h2></div>';
+  var sorted = state.spending.slice().sort(function(a,b){ return (b.date||"").localeCompare(a.date||""); });
+  if(sorted.length===0){ html += '<div class="empty-state">No spending logged yet. Tap + to add one.</div>'; }
+  else {
+    html += sorted.map(function(s){
+      return '<div class="ledger-row"><div class="left"><div class="title">'+escapeHtml(s.payee||s.category)+'</div>'
+        + '<div class="sub">'+fmtDate(s.date)+' \u2022 '+escapeHtml(s.category)+(s.notes? ' \u2022 '+escapeHtml(s.notes):'')+'</div></div>'
+        + '<div class="amt neg">-'+fmtMoney(s.amount).replace("-","")+'</div>'
+        + '<div class="actions">'+iconBtnEdit("spending", s.id)+iconBtnDelete("spending", s.id)+'</div></div>';
+    }).join("");
+  }
+  html += '</div>';
+  content.innerHTML = html;
+}
+function spendingFields(){
+  return [
+    {key:"date", label:"Date", type:"date"},
+    {key:"category", label:"Category", type:"select", options:SPEND_CATEGORIES},
+    {key:"payee", label:"Payee", type:"text", placeholder:"e.g. Whole Foods"},
+    {key:"amount", label:"Amount", type:"number", step:"0.01"},
+    {key:"notes", label:"Notes", type:"textarea"}
+  ];
+}
+function openSpendingModal(id){
+  var existing = id ? state.spending.find(function(i){return i.id===id;}) : null;
+  var values = existing ? Object.assign({}, existing) : {date:todayISO(), category:"Groceries", payee:"", amount:"", notes:""};
+  openModal({
+    title: existing? "Edit Spending" : "Add Spending",
+    fields: spendingFields(),
+    values: values,
+    onSave: function(v){
+      if(!v.date || !v.amount){ toast("Date and amount are required"); return; }
+      if(existing){ Object.assign(existing, v); } else { v.id = uid(); state.spending.push(v); }
+      save("spending"); render(); toast("Spending saved");
+    }
+  });
+}
+function deleteSpending(id){
+  state.spending = state.spending.filter(function(i){return i.id!==id;});
+  save("spending"); render(); toast("Deleted");
+}
+
+/* ============================================================
+   TAX CALCULATOR
+============================================================ */
+var taxInputs = { gross:95000, pretax:6000, itemized:0, status:"single", year:2026, fica:true };
+function renderTax(){
+  var html = '<h1 class="pagetitle">Tax Calculator</h1>';
+  html += '<div class="section-card">'
+    + field2("Gross Annual Income", '<input type="number" id="tx_gross" value="'+taxInputs.gross+'">')
+    + field2("Pre-tax Deductions", '<input type="number" id="tx_pretax" value="'+taxInputs.pretax+'">')
+    + field2("Itemized Deductions (0 = standard)", '<input type="number" id="tx_itemized" value="'+taxInputs.itemized+'">')
+    + field2("Filing Status", '<select id="tx_status">'
+        + '<option value="single"'+(taxInputs.status==="single"?" selected":"")+'>Single</option>'
+        + '<option value="married_joint"'+(taxInputs.status==="married_joint"?" selected":"")+'>Married Filing Jointly</option>'
+        + '<option value="head_of_household"'+(taxInputs.status==="head_of_household"?" selected":"")+'>Head of Household</option>'
+        + '</select>')
+    + field2("Tax Year", '<select id="tx_year">'
+        + '<option value="2025"'+(taxInputs.year===2025?" selected":"")+'>2025</option>'
+        + '<option value="2026"'+(taxInputs.year===2026?" selected":"")+'>2026</option>'
+        + '</select>')
+    + '<div class="field checkbox"><input type="checkbox" id="tx_fica" '+(taxInputs.fica?"checked":"")+'><label for="tx_fica" style="margin:0;">Include FICA (Social Security &amp; Medicare)</label></div>'
+    + '<button class="btn primary block" data-action="calc-tax">Calculate</button>'
+    + '</div>';
+
+  var r = computeTax(taxInputs.gross, taxInputs.pretax, taxInputs.itemized, taxInputs.status, taxInputs.year);
+  html += '<div class="stat-row">'
+    + statCard("Gross Income", fmtMoney(r.gross))
+    + statCard("Deduction Used", fmtMoney(r.deduction))
+    + statCard("Taxable Income", fmtMoney(r.taxable))
+    + statCard("Federal Tax", fmtMoney(r.federalTax))
+    + '</div>';
+  if(taxInputs.fica){
+    html += '<div class="stat-row">'
+      + statCard("Social Security", fmtMoney(r.socialSecurity))
+      + statCard("Medicare", fmtMoney(r.medicare))
+      + statCard("Addl. Medicare", fmtMoney(r.addlMedicare))
+      + statCard("Total FICA", fmtMoney(r.totalFica))
+      + '</div>';
+  }
+  var totalTaxShown = taxInputs.fica ? r.totalTax : r.federalTax;
+  var takeHomeAnnual = taxInputs.fica ? r.takeHomeAnnual : (r.gross - taxInputs.pretax - r.federalTax);
+  html += '<div class="stat-row">'
+    + statCard("Total Tax", fmtMoney(totalTaxShown), "neg")
+    + statCard("Take-home / Year", fmtMoney(takeHomeAnnual), "pos")
+    + statCard("Take-home / Month", fmtMoney(takeHomeAnnual/12), "pos")
+    + statCard("Marginal / Effective", (r.marginal*100).toFixed(0)+"% / "+(totalTaxShown/r.gross*100).toFixed(1)+"%")
+    + '</div>';
+  html += '<div class="section-card"><div class="small-note">This is a simplified estimate for planning purposes only and does not constitute tax advice. It does not account for tax credits, state/local taxes, self-employment tax, alternative minimum tax, or every deduction phase-out. Consult a qualified tax professional for your actual filing.</div></div>';
+
+  content.innerHTML = html;
+}
+function field2(label, inner){
+  return '<div class="field"><label>'+escapeHtml(label)+'</label>'+inner+'</div>';
+}
+function readTaxInputs(){
+  taxInputs.gross = Number(document.getElementById("tx_gross").value)||0;
+  taxInputs.pretax = Number(document.getElementById("tx_pretax").value)||0;
+  taxInputs.itemized = Number(document.getElementById("tx_itemized").value)||0;
+  taxInputs.status = document.getElementById("tx_status").value;
+  taxInputs.year = Number(document.getElementById("tx_year").value);
+  taxInputs.fica = document.getElementById("tx_fica").checked;
+}
+
+/* ============================================================
+   PLANNER (Budgets + Goals)
+============================================================ */
+function renderPlanner(){
+  var html = '<h1 class="pagetitle">Planner</h1>';
+  html += '<div class="subtabs">'
+    + '<button class="'+(state.ui.plannerSub==="budgets"?"active":"")+'" data-action="planner-sub" data-sub="budgets">Budgets</button>'
+    + '<button class="'+(state.ui.plannerSub==="goals"?"active":"")+'" data-action="planner-sub" data-sub="goals">Savings Goals</button>'
+    + '</div>';
+  if(state.ui.plannerSub==="budgets") html += renderBudgets();
+  else html += renderGoals();
+  content.innerHTML = html;
+}
+function renderBudgets(){
+  var mk = thisMonthKey();
+  var spentByCat = {};
+  state.spending.filter(function(s){return monthKey(s.date)===mk;}).forEach(function(s){
+    spentByCat[s.category] = (spentByCat[s.category]||0) + Number(s.amount||0);
+  });
+  var html = '<div class="section-card"><div class="card-head"><h2>Monthly Budgets</h2></div>';
+  if(state.budgets.length===0){ html += '<div class="empty-state">No budgets yet. Tap + to add one.</div>'; }
+  else {
+    html += state.budgets.map(function(b){
+      var spent = spentByCat[b.category]||0;
+      var pct = b.limit>0 ? Math.min(100, spent/b.limit*100) : 0;
+      var over = spent > b.limit;
+      return '<div style="margin-bottom:14px;"><div class="ledger-row" style="border:none;padding-bottom:4px;">'
+        + '<div class="left"><div class="title">'+escapeHtml(b.category)+'</div>'
+        + '<div class="sub">'+fmtMoney(spent)+' of '+fmtMoney(b.limit)+'</div></div>'
+        + '<div class="actions">'+iconBtnEdit("budget", b.id)+iconBtnDelete("budget", b.id)+'</div></div>'
+        + '<div class="bar-track"><div class="bar-fill '+(over?"over":"")+'" style="width:'+pct+'%"></div></div></div>';
+    }).join("");
+  }
+  html += '</div>';
+  return html;
+}
+function renderGoals(){
+  var html = '<div class="section-card"><div class="card-head"><h2>Savings Goals</h2></div>';
+  if(state.goals.length===0){ html += '<div class="empty-state">No savings goals yet. Tap + to add one.</div>'; }
+  else {
+    html += state.goals.map(function(g){
+      var pct = g.target>0 ? Math.min(100, g.current/g.target*100) : 0;
+      var remaining = Math.max(0, g.target-g.current);
+      var extra = "";
+      if(g.targetDate){
+        var months = monthsRemaining(g.targetDate);
+        if(months>0){
+          var monthly = remaining/months;
+          extra = months+" mo. left \u2022 "+fmtMoney(monthly)+"/mo needed";
+        } else { extra = "Target date passed"; }
+      }
+      return '<div style="margin-bottom:14px;"><div class="ledger-row" style="border:none;padding-bottom:4px;">'
+        + '<div class="left"><div class="title">'+escapeHtml(g.name)+'</div>'
+        + '<div class="sub">'+fmtMoney(g.current)+' of '+fmtMoney(g.target)+' ('+pct.toFixed(0)+'%) \u2022 '+fmtMoney(remaining)+' remaining'+(extra?' \u2022 '+extra:'')+'</div></div>'
+        + '<div class="actions">'
+        + '<button class="icon-btn" data-action="add-funds" data-id="'+g.id+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg></button>'
+        + iconBtnEdit("goal", g.id)+iconBtnDelete("goal", g.id)+'</div></div>'
+        + '<div class="bar-track"><div class="bar-fill pos" style="width:'+pct+'%"></div></div></div>';
+    }).join("");
+  }
+  html += '</div>';
+  return html;
+}
+function monthsRemaining(targetDate){
+  var t = new Date(targetDate);
+  var now = new Date();
+  return Math.max(0, (t.getFullYear()-now.getFullYear())*12 + (t.getMonth()-now.getMonth()));
+}
+function openPlannerModal(id){
+  if(state.ui.plannerSub==="budgets") openBudgetModal(id);
+  else openGoalModal(id);
+}
+function budgetFields(){
+  return [
+    {key:"category", label:"Category", type:"select", options:SPEND_CATEGORIES},
+    {key:"limit", label:"Monthly Limit", type:"number", step:"0.01"}
+  ];
+}
+function openBudgetModal(id){
+  var existing = id ? state.budgets.find(function(b){return b.id===id;}) : null;
+  var values = existing ? Object.assign({}, existing) : {category:"Groceries", limit:""};
+  openModal({
+    title: existing? "Edit Budget" : "Add Budget",
+    fields: budgetFields(), values: values,
+    onSave: function(v){
+      if(!v.limit){ toast("Limit is required"); return; }
+      if(existing){ Object.assign(existing, v); } else { v.id=uid(); state.budgets.push(v); }
+      save("budgets"); render(); toast("Budget saved");
+    }
+  });
+}
+function goalFields(){
+  return [
+    {key:"name", label:"Goal Name", type:"text", placeholder:"e.g. Emergency Fund"},
+    {key:"target", label:"Target Amount", type:"number", step:"0.01"},
+    {key:"current", label:"Current Amount", type:"number", step:"0.01"},
+    {key:"targetDate", label:"Target Date (optional)", type:"date"}
+  ];
+}
+function openGoalModal(id){
+  var existing = id ? state.goals.find(function(g){return g.id===id;}) : null;
+  var values = existing ? Object.assign({}, existing) : {name:"", target:"", current:0, targetDate:""};
+  openModal({
+    title: existing? "Edit Savings Goal" : "Add Savings Goal",
+    fields: goalFields(), values: values,
+    onSave: function(v){
+      if(!v.name || !v.target){ toast("Name and target are required"); return; }
+      if(existing){ Object.assign(existing, v); } else { v.id=uid(); state.goals.push(v); }
+      save("goals"); render(); toast("Goal saved");
+    }
+  });
+}
+function openAddFundsModal(id){
+  var goal = state.goals.find(function(g){return g.id===id;});
+  if(!goal) return;
+  openModal({
+    title: "Add Funds \u2014 "+goal.name,
+    fields: [{key:"amount", label:"Amount to Add", type:"number", step:"0.01"}],
+    values: {amount:""},
+    onSave: function(v){
+      goal.current = Number(goal.current||0) + Number(v.amount||0);
+      save("goals"); render(); toast("Funds added");
+    }
+  });
+}
+function deleteBudget(id){ state.budgets = state.budgets.filter(function(b){return b.id!==id;}); save("budgets"); render(); toast("Deleted"); }
+function deleteGoal(id){ state.goals = state.goals.filter(function(g){return g.id!==id;}); save("goals"); render(); toast("Deleted"); }
+
+/* ============================================================
+   BILLS & SUBSCRIPTIONS
+============================================================ */
+function monthlyEquivalent(bill){
+  var mult = {"Weekly":52/12,"Monthly":1,"Quarterly":1/3,"Annual":1/12}[bill.frequency]||0;
+  return Number(bill.amount||0)*mult;
+}
+function renderBills(){
+  var monthlyTotal = state.bills.reduce(function(s,b){return s+monthlyEquivalent(b);},0);
+  var annualTotal = monthlyTotal*12;
+  var html = '<h1 class="pagetitle">Bills &amp; Subscriptions</h1>';
+  html += '<div class="stat-row">'
+    + statCard("Monthly Total", fmtMoney(monthlyTotal))
+    + statCard("Annual Total", fmtMoney(annualTotal))
+    + '</div>';
+  html += '<div class="section-card"><div class="card-head"><h2>All Bills</h2></div>';
+  if(state.bills.length===0){ html += '<div class="empty-state">No bills yet. Tap + to add one.</div>'; }
+  else {
+    var today = new Date(); today.setHours(0,0,0,0);
+    html += state.bills.slice().sort(function(a,b){return (a.dueDay||0)-(b.dueDay||0);}).map(function(b){
+      var due = nextDueDate(b, today);
+      var days = daysBetween(today, due);
+      var duePill = days<=7 ? ('<span class="pill '+(days<=0?"red":"amber")+'">Due Soon</span>') : "";
+      return '<div class="ledger-row"><div class="left"><div class="title">'+escapeHtml(b.name)+duePill+'</div>'
+        + '<div class="sub">Day '+escapeHtml(b.dueDay)+' \u2022 '+escapeHtml(b.frequency)+' \u2022 '+escapeHtml(b.kind)+(b.autopay?' \u2022 Autopay':'')+(b.notes?' \u2022 '+escapeHtml(b.notes):'')+'</div></div>'
+        + '<div class="amt neg">'+fmtMoney(b.amount)+'</div>'
+        + '<div class="actions">'+iconBtnEdit("bill", b.id)+iconBtnDelete("bill", b.id)+'</div></div>';
+    }).join("");
+  }
+  html += '</div>';
+  content.innerHTML = html;
+}
+function billFields(){
+  return [
+    {key:"name", label:"Name", type:"text", placeholder:"e.g. Netflix"},
+    {key:"amount", label:"Amount", type:"number", step:"0.01"},
+    {key:"dueDay", label:"Due Day of Month (1\u201331)", type:"number"},
+    {key:"frequency", label:"Frequency", type:"select", options:["Weekly","Monthly","Quarterly","Annual"]},
+    {key:"kind", label:"Kind", type:"select", options:["Bill","Subscription"]},
+    {key:"autopay", label:"Autopay enabled", type:"checkbox"},
+    {key:"notes", label:"Notes", type:"textarea"}
+  ];
+}
+function openBillModal(id){
+  var existing = id ? state.bills.find(function(b){return b.id===id;}) : null;
+  var values = existing ? Object.assign({}, existing) : {name:"", amount:"", dueDay:1, frequency:"Monthly", kind:"Bill", autopay:false, notes:""};
+  openModal({
+    title: existing? "Edit Bill" : "Add Bill",
+    fields: billFields(), values: values,
+    onSave: function(v){
+      if(!v.name || !v.amount){ toast("Name and amount are required"); return; }
+      v.dueDay = Math.min(31, Math.max(1, Number(v.dueDay)||1));
+      if(existing){ Object.assign(existing, v); } else { v.id=uid(); state.bills.push(v); }
+      save("bills"); render(); toast("Bill saved");
+    }
+  });
+}
+function deleteBill(id){ state.bills = state.bills.filter(function(b){return b.id!==id;}); save("bills"); render(); toast("Deleted"); }
+
+/* ============================================================
+   NET WORTH & INVESTMENTS
+============================================================ */
+function renderNetWorth(){
+  var html = '<h1 class="pagetitle">Net Worth &amp; Investments</h1>';
+  html += '<div class="subtabs">'
+    + '<button class="'+(state.ui.netSub==="assets"?"active":"")+'" data-action="net-sub" data-sub="assets">Assets/Liabilities</button>'
+    + '<button class="'+(state.ui.netSub==="holdings"?"active":"")+'" data-action="net-sub" data-sub="holdings">Holdings</button>'
+    + '<button class="'+(state.ui.netSub==="history"?"active":"")+'" data-action="net-sub" data-sub="history">History</button>'
+    + '</div>';
+  if(state.ui.netSub==="assets") html += renderAssetsList();
+  else if(state.ui.netSub==="holdings") html += renderHoldingsList();
+  else html += renderHistoryList();
+  content.innerHTML = html;
+}
+function computeNetWorthTotals(){
+  var assetsTotal = state.assets.filter(function(a){return a.type==="asset";}).reduce(function(s,a){return s+Number(a.value||0);},0);
+  var holdingsTotal = state.holdings.reduce(function(s,h){return s+Number(h.shares||0)*Number(h.price||0);},0);
+  var liabTotal = state.assets.filter(function(a){return a.type==="liability";}).reduce(function(s,a){return s+Number(a.value||0);},0);
+  var netWorth = assetsTotal+holdingsTotal-liabTotal;
+  return {assetsTotal:assetsTotal+holdingsTotal, liabTotal:liabTotal, netWorth:netWorth};
+}
+function renderAssetsList(){
+  var totals = computeNetWorthTotals();
+  var html = '<div class="stat-row">'
+    + statCard("Assets", fmtMoney(totals.assetsTotal), "pos")
+    + statCard("Liabilities", fmtMoney(totals.liabTotal), "neg")
+    + statCard("Net Worth", fmtMoney(totals.netWorth), totals.netWorth>=0?"pos":"neg")
+    + '</div>';
+  html += '<div class="section-card"><div class="card-head"><h2>Assets &amp; Liabilities</h2></div>';
+  if(state.assets.length===0){ html += '<div class="empty-state">Nothing added yet. Tap + to add an asset or liability.</div>'; }
+  else {
+    html += state.assets.map(function(a){
+      var isAsset = a.type==="asset";
+      return '<div class="ledger-row"><div class="left"><div class="title">'+escapeHtml(a.name)+'</div>'
+        + '<div class="sub">'+escapeHtml(a.category)+' \u2022 '+(isAsset?"Asset":"Liability")+'</div></div>'
+        + '<div class="amt '+(isAsset?"pos":"neg")+'">'+fmtMoney(a.value)+'</div>'
+        + '<div class="actions">'+iconBtnEdit("asset", a.id)+iconBtnDelete("asset", a.id)+'</div></div>';
+    }).join("");
+  }
+  html += '</div>';
+  return html;
+}
+function renderHoldingsList(){
+  var html = '<div class="section-card"><div class="card-head"><h2>Investment Holdings</h2></div>';
+  if(state.holdings.length===0){ html += '<div class="empty-state">No holdings yet. Tap + to add one.</div>'; }
+  else {
+    html += state.holdings.map(function(h){
+      var val = Number(h.shares||0)*Number(h.price||0);
+      return '<div class="ledger-row"><div class="left"><div class="title">'+escapeHtml(h.name)+'</div>'
+        + '<div class="sub">'+escapeHtml(h.shares)+' sh @ '+fmtMoney(h.price)+(h.notes?' \u2022 '+escapeHtml(h.notes):'')+'</div></div>'
+        + '<div class="amt pos">'+fmtMoney(val)+'</div>'
+        + '<div class="actions">'+iconBtnEdit("holding", h.id)+iconBtnDelete("holding", h.id)+'</div></div>';
+    }).join("");
+  }
+  html += '</div>';
+  return html;
+}
+function renderHistoryList(){
+  var html = '<div class="section-card"><div class="card-head"><h2>Snapshot History</h2></div>'
+    + '<button class="btn primary block" data-action="record-snapshot">Record Snapshot for Today</button></div>';
+  html += '<div class="section-card"><div class="card-head"><h2>Recent Snapshots</h2></div>';
+  var sorted = state.snapshots.slice().sort(function(a,b){return (b.date||"").localeCompare(a.date||"");});
+  if(sorted.length===0){ html += '<div class="empty-state">No snapshots recorded yet.</div>'; }
+  else {
+    html += sorted.map(function(s){
+      return '<div class="ledger-row"><div class="left"><div class="title">'+fmtDate(s.date)+'</div>'
+        + '<div class="sub">Assets '+fmtMoney(s.assets)+' \u2022 Liabilities '+fmtMoney(s.liabilities)+'</div></div>'
+        + '<div class="amt '+(s.netWorth>=0?"pos":"neg")+'">'+fmtMoney(s.netWorth)+'</div></div>';
+    }).join("");
+  }
+  html += '</div>';
+  return html;
+}
+function assetFields(values){
+  var type = values.type||"asset";
+  var cats = type==="liability" ? LIABILITY_CATS : ASSET_CATS;
+  return [
+    {key:"name", label:"Name", type:"text", placeholder:"e.g. Checking Account"},
+    {key:"type", label:"Type", type:"select", options:["asset","liability"], triggersRerender:true},
+    {key:"category", label:"Category", type:"select", options:cats},
+    {key:"value", label:"Value", type:"number", step:"0.01"}
+  ];
+}
+function openAssetModal(id){
+  var existing = id ? state.assets.find(function(a){return a.id===id;}) : null;
+  var values = existing ? Object.assign({}, existing) : {name:"", type:"asset", category:ASSET_CATS[0], value:""};
+  openModal({
+    title: existing? "Edit Item" : "Add Asset / Liability",
+    fields: assetFields(values), values: values,
+    onSave: function(v){
+      if(!v.name || v.value===""){ toast("Name and value are required"); return; }
+      if(existing){ Object.assign(existing, v); } else { v.id=uid(); state.assets.push(v); }
+      save("assets"); render(); toast("Saved");
+    }
+  });
+}
+function holdingFields(){
+  return [
+    {key:"name", label:"Name", type:"text", placeholder:"e.g. VOO"},
+    {key:"shares", label:"Shares", type:"number", step:"any"},
+    {key:"price", label:"Price per Share", type:"number", step:"0.01"},
+    {key:"notes", label:"Notes", type:"textarea"}
+  ];
+}
+function openHoldingModal(id){
+  var existing = id ? state.holdings.find(function(h){return h.id===id;}) : null;
+  var values = existing ? Object.assign({}, existing) : {name:"", shares:"", price:"", notes:""};
+  openModal({
+    title: existing? "Edit Holding" : "Add Holding",
+    fields: holdingFields(), values: values,
+    onSave: function(v){
+      if(!v.name || v.shares===""){ toast("Name and shares are required"); return; }
+      if(existing){ Object.assign(existing, v); } else { v.id=uid(); state.holdings.push(v); }
+      save("holdings"); render(); toast("Saved");
+    }
+  });
+}
+function openNetWorthModal(id){
+  if(state.ui.netSub==="holdings") openHoldingModal(id);
+  else if(state.ui.netSub==="assets") openAssetModal(id);
+  else recordSnapshot();
+}
+function deleteAsset(id){ state.assets = state.assets.filter(function(a){return a.id!==id;}); save("assets"); render(); toast("Deleted"); }
+function deleteHolding(id){ state.holdings = state.holdings.filter(function(h){return h.id!==id;}); save("holdings"); render(); toast("Deleted"); }
+function recordSnapshot(){
+  var t = computeNetWorthTotals();
+  var today = todayISO();
+  state.snapshots = state.snapshots.filter(function(s){return s.date!==today;});
+  state.snapshots.push({date:today, assets:t.assetsTotal, liabilities:t.liabTotal, netWorth:t.netWorth});
+  save("snapshots"); render(); toast("Snapshot recorded");
+}
+
+/* ============================================================
+   REPORTS
+============================================================ */
+function renderReports(){
+  var year = state.ui.reportYear;
+  var years = {};
+  state.income.concat(state.spending).forEach(function(x){ if(x.date) years[x.date.slice(0,4)] = true; });
+  years[String(new Date().getFullYear())] = true;
+  var yearList = Object.keys(years).sort();
+
+  var yearIncome = state.income.filter(function(i){return i.date && i.date.slice(0,4)===String(year);}).reduce(function(s,i){return s+Number(i.amount||0);},0);
+  var yearSpend = state.spending.filter(function(s){return s.date && s.date.slice(0,4)===String(year);}).reduce(function(s,i){return s+Number(i.amount||0);},0);
+  var net = yearIncome-yearSpend;
+
+  var html = '<h1 class="pagetitle">Reports</h1>';
+  html += '<div class="field"><label>Year</label><select id="reportYearSelect">'
+    + yearList.map(function(y){ return '<option value="'+y+'" '+(Number(y)===year?"selected":"")+'>'+y+'</option>'; }).join("")
+    + '</select></div>';
+  html += '<div class="stat-row">'
+    + statCard("Total Income", fmtMoney(yearIncome), "pos")
+    + statCard("Total Spending", fmtMoney(yearSpend), "neg")
+    + statCard("Net", fmtMoney(net), net>=0?"pos":"neg")
+    + '</div>';
+
+  // month by month
+  var months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  var maxVal = 0;
+  var monthData = months.map(function(mn,idx){
+    var mkStr = year+"-"+String(idx+1).padStart(2,"0");
+    var inc = state.income.filter(function(i){return monthKey(i.date)===mkStr;}).reduce(function(s,i){return s+Number(i.amount||0);},0);
+    var sp = state.spending.filter(function(s){return monthKey(s.date)===mkStr;}).reduce(function(s,i){return s+Number(i.amount||0);},0);
+    maxVal = Math.max(maxVal, inc, sp);
+    return {mn:mn, inc:inc, sp:sp};
+  });
+  html += '<div class="section-card"><div class="card-head"><h2>Income vs Spending by Month</h2></div>';
+  html += monthData.map(function(m){
+    var incPct = maxVal? Math.max(m.inc?3:0, m.inc/maxVal*100) : 0;
+    var spPct = maxVal? Math.max(m.sp?3:0, m.sp/maxVal*100) : 0;
+    return '<div class="bar-row"><div class="bar-label"><span>'+m.mn+'</span><span class="amt">'+fmtMoney(m.inc)+' / '+fmtMoney(m.sp)+'</span></div>'
+      + '<div class="bar-track" style="margin-bottom:3px;"><div class="bar-fill pos" style="width:'+incPct+'%"></div></div>'
+      + '<div class="bar-track"><div class="bar-fill neg" style="width:'+spPct+'%"></div></div></div>';
+  }).join("");
+  html += '</div>';
+
+  // category breakdown
+  var byCat = {};
+  state.spending.filter(function(s){return s.date && s.date.slice(0,4)===String(year);}).forEach(function(s){
+    byCat[s.category] = (byCat[s.category]||0)+Number(s.amount||0);
+  });
+  var catArr = Object.keys(byCat).map(function(k){return {cat:k, amt:byCat[k]};}).sort(function(a,b){return b.amt-a.amt;});
+  var catMax = catArr.length? catArr[0].amt : 0;
+  html += '<div class="section-card"><div class="card-head"><h2>Spending by Category ('+year+')</h2></div>';
+  if(catArr.length===0){ html += '<div class="empty-state">No spending recorded for '+year+'.</div>'; }
+  else {
+    html += catArr.map(function(c){
+      var pct = catMax? Math.max(4,c.amt/catMax*100) : 0;
+      return '<div class="bar-row"><div class="bar-label"><span>'+escapeHtml(c.cat)+'</span><span class="amt">'+fmtMoney(c.amt)+'</span></div>'
+        + '<div class="bar-track"><div class="bar-fill" style="width:'+pct+'%"></div></div></div>';
+    }).join("");
+  }
+  html += '<button class="btn ghost block" style="margin-top:10px;" data-action="export-csv">Export CSV Summary</button></div>';
+
+  content.innerHTML = html;
+}
+function exportCSV(){
+  var year = state.ui.reportYear;
+  var yearIncome = state.income.filter(function(i){return i.date && i.date.slice(0,4)===String(year);}).reduce(function(s,i){return s+Number(i.amount||0);},0);
+  var yearSpend = state.spending.filter(function(s){return s.date && s.date.slice(0,4)===String(year);}).reduce(function(s,i){return s+Number(i.amount||0);},0);
+  var byCat = {};
+  state.spending.filter(function(s){return s.date && s.date.slice(0,4)===String(year);}).forEach(function(s){
+    byCat[s.category] = (byCat[s.category]||0)+Number(s.amount||0);
+  });
+  var lines = [];
+  lines.push("NavyLedger Report,"+year);
+  lines.push("");
+  lines.push("Metric,Amount");
+  lines.push("Total Income,"+yearIncome.toFixed(2));
+  lines.push("Total Spending,"+yearSpend.toFixed(2));
+  lines.push("Net,"+(yearIncome-yearSpend).toFixed(2));
+  lines.push("");
+  lines.push("Category,Amount");
+  Object.keys(byCat).sort(function(a,b){return byCat[b]-byCat[a];}).forEach(function(cat){
+    lines.push('"'+cat.replace(/"/g,'""')+'",'+byCat[cat].toFixed(2));
+  });
+  var blob = new Blob([lines.join("\n")], {type:"text/csv"});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = "NavyLedger_Report_"+year+".csv";
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  toast("CSV exported");
+}
+
+/* ============================================================
+   SETTINGS
+============================================================ */
+function openSettings(){
+  var html = '<div class="grabber"></div><h3>Settings</h3>'
+    + '<div class="field"><label>Currency</label><select id="currencySelect">'
+    + Object.keys(CURRENCIES).map(function(c){ return '<option value="'+c+'" '+(state.settings.currency===c?"selected":"")+'>'+c+' ('+CURRENCIES[c].sym+')</option>'; }).join("")
+    + '</select></div>'
+    + '<div class="settings-row"><div><div style="font-weight:600;font-size:14px;">Export Backup</div><div class="small-note">Save all your data to a JSON file.</div></div>'
+    + '<button class="btn ghost small" data-action="export-backup">Export</button></div>'
+    + '<div class="settings-row"><div><div style="font-weight:600;font-size:14px;">Import Backup</div><div class="small-note">Restore data from a JSON file. This replaces current data.</div></div>'
+    + '<label class="btn ghost small" style="cursor:pointer;">Import<input type="file" id="importFile" accept="application/json" style="display:none;"></label></div>'
+    + '<div class="modal-actions"><button class="btn subtle" data-action="modal-cancel">Close</button><button class="btn primary" data-action="save-settings">Save</button></div>';
+  document.getElementById("modalSheet").innerHTML = html;
+  document.getElementById("modalBackdrop").classList.add("open");
+  modalState = {isSettings:true};
+  document.getElementById("importFile").addEventListener("change", handleImportFile);
+}
+function saveSettingsFromModal(){
+  state.settings.currency = document.getElementById("currencySelect").value;
+  save("settings");
+  closeModal();
+  render();
+  toast("Settings saved");
+}
+function exportBackup(){
+  var payload = {
+    income: state.income, spending: state.spending, budgets: state.budgets, goals: state.goals,
+    bills: state.bills, assets: state.assets, holdings: state.holdings, snapshots: state.snapshots,
+    settings: state.settings, exportedAt: new Date().toISOString(), version:1
+  };
+  var blob = new Blob([JSON.stringify(payload,null,2)], {type:"application/json"});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = "NavyLedger_Backup_"+todayISO()+".json";
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  toast("Backup exported");
+}
+function handleImportFile(e){
+  var file = e.target.files[0];
+  if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(ev){
+    try{
+      var data = JSON.parse(ev.target.result);
+      ["income","spending","budgets","goals","bills","assets","holdings","snapshots"].forEach(function(k){
+        if(Array.isArray(data[k])) state[k] = data[k];
+      });
+      if(data.settings) state.settings = data.settings;
+      saveAll();
+      closeModal();
+      render();
+      toast("Backup imported");
+    }catch(err){
+      toast("Invalid backup file");
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* ============================================================
+   EVENT DELEGATION
+============================================================ */
+document.addEventListener("click", function(e){
+  var el = e.target.closest("[data-action]");
+  if(!el) return;
+  var action = el.getAttribute("data-action");
+  var id = el.getAttribute("data-id");
+
+  switch(action){
+    case "set-tab": setTab(el.getAttribute("data-tab")); break;
+    case "open-settings": openSettings(); break;
+    case "modal-cancel": closeModal(); break;
+    case "modal-save": saveModal(); break;
+    case "save-settings": saveSettingsFromModal(); break;
+    case "export-backup": exportBackup(); break;
+
+    case "edit-income": openIncomeModal(id); break;
+    case "delete-income": if(confirm("Delete this income entry?")) deleteIncome(id); break;
+    case "edit-spending": openSpendingModal(id); break;
+    case "delete-spending": if(confirm("Delete this spending entry?")) deleteSpending(id); break;
+
+    case "calc-tax": readTaxInputs(); renderTax(); break;
+
+    case "planner-sub": state.ui.plannerSub = el.getAttribute("data-sub"); render(); break;
+    case "edit-budget": openBudgetModal(id); break;
+    case "delete-budget": if(confirm("Delete this budget?")) deleteBudget(id); break;
+    case "edit-goal": openGoalModal(id); break;
+    case "delete-goal": if(confirm("Delete this goal?")) deleteGoal(id); break;
+    case "add-funds": openAddFundsModal(id); break;
+
+    case "edit-bill": openBillModal(id); break;
+    case "delete-bill": if(confirm("Delete this bill?")) deleteBill(id); break;
+
+    case "net-sub": state.ui.netSub = el.getAttribute("data-sub"); render(); break;
+    case "edit-asset": openAssetModal(id); break;
+    case "delete-asset": if(confirm("Delete this item?")) deleteAsset(id); break;
+    case "edit-holding": openHoldingModal(id); break;
+    case "delete-holding": if(confirm("Delete this holding?")) deleteHolding(id); break;
+    case "record-snapshot": recordSnapshot(); break;
+
+    case "export-csv": exportCSV(); break;
+  }
+});
+document.getElementById("modalBackdrop").addEventListener("click", function(e){
+  if(e.target.id==="modalBackdrop") closeModal();
+});
+content && content.addEventListener("change", function(e){
+  if(e.target.id==="reportYearSelect"){
+    state.ui.reportYear = Number(e.target.value);
+    render();
+  }
+});
+
+/* ============================================================
+   PWA: service worker registration (guarded)
+============================================================ */
+try{
+  if(("serviceWorker" in navigator) && (location.protocol==="https:" || location.hostname==="localhost")){
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("sw.js").catch(function(){});
+    });
+  }
+}catch(e){}
+
+/* ============================================================
+   INIT
+============================================================ */
+renderTabbar();
+render();
+
+})();
+</script>
+</body>
+</html>
